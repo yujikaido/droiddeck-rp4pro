@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import types
 from unittest import mock
 import unittest
 from unittest.mock import patch
@@ -1814,6 +1815,28 @@ class GameEnvironmentTest(unittest.TestCase):
             self.assertEqual(MODULE["apply_config"]({}, config, "32430", env)["FEX_TSOENABLED"], "1")
             (game / "SWTFU.exe").unlink()
             self.assertEqual(MODULE["skip_swtfu_launcher"](command), command)
+
+    def test_tales_of_graces_runs_on_the_fastest_cores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cpu = Path(tmp)
+            (cpu / "online").write_text("0-7\n")
+            for core in range(8):
+                freq = cpu / ("cpu%d" % core) / "cpufreq"
+                freq.mkdir(parents=True)
+                (freq / "cpuinfo_max_freq").write_text("2600000\n" if core >= 4 else "2000000\n")
+            self.assertEqual(MODULE["top_speed_cores"](str(cpu)), [4, 5, 6, 7])
+            for core in range(4):
+                (cpu / ("cpu%d" % core) / "cpufreq" / "cpuinfo_max_freq").write_text("2600000\n")
+            self.assertIsNone(MODULE["top_speed_cores"](str(cpu)))
+        fixes = MODULE["FIXES"]
+        check = next(f for f in fixes if f.__name__ == "tales_of_graces_fast_cores")
+        game = types.SimpleNamespace(stem="tales of graces f remastered")
+        with mock.patch.dict(check.__globals__, {"top_speed_cores": lambda: [4, 5, 6, 7]}):
+            env, extra, note = check(game)
+        self.assertEqual((env, extra), ({"DROIDDECK_GAME_CORES": "4,5,6,7"}, []))
+        config = {"version": 1, "shared": {}, "games": {"2530980": {"DROIDDECK_GAME_CORES": "6-7"}}}
+        self.assertEqual(MODULE["apply_config"]({}, config, "2530980", env)["DROIDDECK_GAME_CORES"], "6-7")
+        self.assertIsNone(check(types.SimpleNamespace(stem="tov_de")))
 
     def test_tales_of_vesperia_anti_aliasing_goes_off_once(self):
         command = ["proton", "waitforexitandrun", "/g/Tales of Vesperia Definitive Edition/TOV_DE.exe"]

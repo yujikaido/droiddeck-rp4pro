@@ -163,6 +163,37 @@ def force_unleashed_tso(game):
         return {"FEX_TSOENABLED": "0"}, [], "Star Wars: The Force Unleashed: FEX main TSO off (sound stutters with it on)"
 
 
+def top_speed_cores(root="/sys/devices/system/cpu"):
+    """The cores with the highest top clock, or None when every core has the same one."""
+    try:
+        with open(os.path.join(root, "online")) as f:
+            online = parse_cores(f.read().strip()) or set()
+    except OSError:
+        return None
+    speeds = {}
+    for core in online:
+        try:
+            with open(os.path.join(root, "cpu%d" % core, "cpufreq", "cpuinfo_max_freq")) as f:
+                speeds[core] = int(f.read().strip())
+        except (OSError, ValueError):
+            return None
+    top = max(speeds.values(), default=0)
+    fast = sorted(core for core, speed in speeds.items() if speed == top)
+    return fast if 0 < len(fast) < len(speeds) else None
+
+
+@fix
+def tales_of_graces_fast_cores(game):
+    """Tales of Graces f Remastered (Unity) ran 17-18 fps on the RP4 Pro: the scheduler kept its main and render
+    threads on the A55 cores while the GPU sat at 7-38%. On the four A78 cores it ran about 33 fps in the same
+    spot. A game's own Game cores setting still wins."""
+    if game.stem == "tales of graces f remastered":
+        fast = top_speed_cores()
+        if fast:
+            return ({"DROIDDECK_GAME_CORES": ",".join(map(str, fast))}, [],
+                    "Tales of Graces f Remastered: runs on the fastest cores (%s)" % ",".join(map(str, fast)))
+
+
 @fix
 def godot_vulkan(game):
     if is_godot(game) and not game.has_arg("--rendering-driver"):
