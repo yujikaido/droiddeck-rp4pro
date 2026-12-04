@@ -5,6 +5,21 @@
 Newest first. Each build is on the [Releases](../../releases) page; from fix43 on, the app's **Updates** page
 offers new ones by itself.
 
+## fix58: Tales of Graces f Remastered on the fast cores
+
+A small build on top of fix57 with one game fix that applies by itself, and a fix to how many cores Windows sees.
+
+- **Tales of Graces f Remastered runs about twice as fast.** It ran 17-18 fps in the field and about 23 in battle:
+  Android kept its main threads on the RP4 Pro's slow A55 cores while the GPU sat mostly idle. fix58 runs it on the
+  fastest cores (the four A78s here, read from the CPU clocks), and it runs about 33 fps in the field and over 30 in
+  battle. A **Game cores** value set for the game in its Game environment still wins.
+- **Windows sees every core a game is given.** Android can hold the app to fewer cores for a moment when a game
+  starts (cores 0-5 on the RP4 Pro) and widen it a little later. A game given cores 4-7 then had only 4 and 5 at
+  that moment, so Windows was told it had two cores and kept the game there while 6 and 7 sat idle. Windows is now
+  told the cores the game was given.
+
+Tested on the RP4 Pro: the update installs over fix57, and Graces starts on its own with "runs on the fastest cores" and "Windows sees 4 cores" in its log, its main thread on the fastest core and about 33 fps. Wine itself keeps its processes on three of the four cores it is given (4, 5 and 7 here); the game is not short of cores, so that is left for later.
+
 ## fix57: Star Wars: The Force Unleashed plays, Tales of Vesperia back to full speed
 
 A small build on top of fix56, with two game fixes that apply by themselves.
