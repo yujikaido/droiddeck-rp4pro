@@ -867,6 +867,12 @@ def cpu_topology(env, command=()):
     except OSError:
         return
     online = online_cores()
+    asked = parse_cores(env.get("DROIDDECK_GAME_CORES", "").strip())
+    if asked and asked & online:
+        # Android can hold the app to fewer cores for a moment at launch (0-5 on the RP4 Pro)
+        # and widen it a little later. The kernel keeps the cores game_cores asked for and
+        # gives them back then, so Windows is told those, not the overlap of that moment.
+        cores = sorted(asked & online)
     if not cores or cores[-1] >= len(online):
         return
     picked = picked and not set(cores) >= online

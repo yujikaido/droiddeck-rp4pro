@@ -1994,6 +1994,10 @@ class GameEnvironmentTest(unittest.TestCase):
             ({"DD_GAME_CPUS": "6,7", "WINE_CPU_TOPOLOGY": ""}, {6, 7}, "", None),
             ({"DD_GAME_CPUS": "6,7", "PROTON_CPU_TOPOLOGY": "1:7"}, {6, 7}, None, "1:7"),
             ({"DD_GAME_CPUS": "9"}, {9}, None, None),
+            # Android held the app to 0-5 at launch, so asking for 4-7 left 4-5 for a moment.
+            ({"DROIDDECK_GAME_CORES": "4-7"}, {4, 5}, "4:4,5,6,7", "4:4,5,6,7"),
+            ({"DROIDDECK_GAME_CORES": "4-9"}, {4, 5}, "4:4,5,6,7", "4:4,5,6,7"),
+            ({"DROIDDECK_GAME_CORES": "12-13"}, {4, 5}, "2:4,5", "2:4,5"),
         ]
         for env, affinity, expected, proton in cases:
             env["DROIDDECK_FASTEST_CORES"] = "0"
@@ -2102,6 +2106,7 @@ class GameEnvironmentTest(unittest.TestCase):
                 ({}, every, None, None, None),
                 ({"SteamGameId": "11440"}, every, None, "4:0,1,2,3", "4:0,1,2,3"),
                 ({"DD_GAME_CPUS": "9"}, {9}, pocket_fit, None, None),
+                ({"DROIDDECK_GAME_CORES": "4-7"}, {4, 5}, pocket_fit, "4:7,4,5,6", "4:7,4,5,6"),
             ]
             cases += [
                 ({"STEAM_COMPAT_DATA_PATH": "/steam/compatdata/0"}, every, pocket_fit, None, None),
